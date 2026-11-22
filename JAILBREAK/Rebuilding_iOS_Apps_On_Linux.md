@@ -244,6 +244,35 @@ The compatibility source provides the implementation the linker could not find. 
 
 The file must also be included in the source lists in the Makefile. If it exists in the project folder but is not compiled into the relevant targets, it will not resolve the missing symbol.
 
+```text
+#import <Foundation/Foundation.h>
+#include <stdint.h>
+
+/*
+ * Compatibility implementation for the availability helper emitted by
+ * this Linux/Theos Clang toolchain when compiling Objective-C @available.
+ * The linker error spells this symbol as ___isOSVersionAtLeast; the C symbol
+ * that must be provided by the object file is __isOSVersionAtLeast.
+ */
+__attribute__((visibility("default")))
+int32_t __isOSVersionAtLeast(int32_t requiredMajor,
+                             int32_t requiredMinor,
+                             int32_t requiredPatch) {
+    NSOperatingSystemVersion current =
+        [NSProcessInfo processInfo].operatingSystemVersion;
+
+    if (current.majorVersion != requiredMajor) {
+        return current.majorVersion > requiredMajor ? 1 : 0;
+    }
+
+    if (current.minorVersion != requiredMinor) {
+        return current.minorVersion > requiredMinor ? 1 : 0;
+    }
+
+    return current.patchVersion >= requiredPatch ? 1 : 0;
+}
+```
+
 ### Important reproducibility note
 
 The saved project history confirms the filename, purpose, and that the compatibility file was included in both the tweak and companion-app source lists. The exact original contents of `JWRAvailabilityCompat.m` were not preserved in the available project artifacts.
